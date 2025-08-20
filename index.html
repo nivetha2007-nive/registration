@@ -1,0 +1,177 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Hackathon Registration Tracker</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="bg-gray-100 font-sans">
+    <div class="container mx-auto p-4">
+        <h1 class="text-3xl font-bold text-center mb-6">Hackathon Registration Tracker</h1>
+
+        <!-- Form to add new hackathon -->
+        <div class="bg-white p-6 rounded-lg shadow-md mb-6">
+            <h2 class="text-xl font-semibold mb-4">Add New Hackathon</h2>
+            <form id="hackathonForm" class="space-y-4">
+                <div>
+                    <label for="name" class="block text-sm font-medium text-gray-700">Hackathon Name</label>
+                    <input type="text" id="name" required class="mt-1 block w-full p-2 border border-gray-300 rounded-md">
+                </div>
+                <div>
+                    <label for="teamLeader" class="block text-sm font-medium text-gray-700">Team Leader</label>
+                    <input type="text" id="teamLeader" required class="mt-1 block w-full p-2 border border-gray-300 rounded-md">
+                </div>
+                <div>
+                    <label class="block text-sm font-medium text-gray-700">Team Members</label>
+                    <div class="mt-1 space-y-2">
+                        <label class="flex items-center">
+                            <input type="checkbox" checked class="mr-2" name="teamMembers" value="Nivetha"> Nivetha
+                        </label>
+                        <label class="flex items-center">
+                            <input type="checkbox" checked class="mr-2" name="teamMembers" value="Aiswarya"> Aiswarya
+                        </label>
+                        <label class="flex items-center">
+                            <input type="checkbox" checked class="mr-2" name="teamMembers" value="Poovendhiran V S"> Poovendhiran V S
+                        </label>
+                        <label class="flex items-center">
+                            <input type="checkbox" checked class="mr-2" name="teamMembers" value="Prabanjan"> Prabanjan
+                        </label>
+                        <label class="flex items-center">
+                            <input type="checkbox" checked class="mr-2" name="teamMembers" value="Pio Godwin"> Pio Godwin
+                        </label>
+                    </div>
+                </div>
+                <div>
+                    <label for="regDate" class="block text-sm font-medium text-gray-700">Registration Date</label>
+                    <input type="date" id="regDate" required class="mt-1 block w-full p-2 border border-gray-300 rounded-md">
+                </div>
+                <div>
+                    <label for="endDate" class="block text-sm font-medium text-gray-700">Registration End Date</label>
+                    <input type="date" id="endDate" required class="mt-1 block w-full p-2 border border-gray-300 rounded-md">
+                </div>
+                <button type="submit" class="w-full bg-blue-500 text-white p-2 rounded-md hover:bg-blue-600">Add Hackathon</button>
+                <button type="button" id="clearTeamLeader" class="w-full bg-gray-300 text-gray-700 p-2 rounded-md hover:bg-gray-400">Clear Team Leader</button>
+            </form>
+        </div>
+
+        <!-- Hackathon list -->
+        <div id="hackathonList" class="space-y-4">
+            <!-- Hackathon entries will be dynamically added here -->
+        </div>
+    </div>
+
+    <script>
+        // Admin password for cancel action (simple security, can be changed)
+        const ADMIN_PASSWORD = "admin123";
+
+        // Load hackathons and team leader from localStorage or initialize empty
+        let hackathons = JSON.parse(localStorage.getItem('hackathons')) || [];
+        let defaultTeamLeader = localStorage.getItem('defaultTeamLeader') || '';
+
+        // Set default team leader in form
+        document.getElementById('teamLeader').value = defaultTeamLeader;
+
+        // Function to save hackathons and team leader to localStorage
+        function saveData() {
+            localStorage.setItem('hackathons', JSON.stringify(hackathons));
+            localStorage.setItem('defaultTeamLeader', defaultTeamLeader);
+        }
+
+        // Function to check and remove expired hackathons
+        function removeExpiredHackathons() {
+            const today = new Date().toISOString().split('T')[0];
+            hackathons = hackathons.filter(hackathon => hackathon.endDate >= today);
+            saveData();
+            displayHackathons();
+        }
+
+        // Function to display hackathons
+        function displayHackathons() {
+            const list = document.getElementById('hackathonList');
+            list.innerHTML = '';
+            hackathons.forEach((hackathon, index) => {
+                const div = document.createElement('div');
+                div.className = 'bg-white p-4 rounded-lg shadow-md flex justify-between items-center';
+                div.innerHTML = `
+                    <div>
+                        <h3 class="text-lg font-semibold">${hackathon.name}</h3>
+                        <p class="text-sm text-gray-600">Team Leader: ${hackathon.teamLeader}</p>
+                        <p class="text-sm text-gray-600">Team Members: ${hackathon.teamMembers.join(', ')}</p>
+                        <p class="text-sm text-gray-600">Registered: ${hackathon.regDate}</p>
+                        <p class="text-sm text-gray-600">Registration Ends: ${hackathon.endDate}</p>
+                    </div>
+                    <button onclick="cancelHackathon(${index})" class="bg-red-500 text-white px-4 py-2 rounded-md hover:bg-red-600">Cancel</button>
+                `;
+                list.appendChild(div);
+            });
+        }
+
+        // Function to cancel a hackathon (admin only)
+        function cancelHackathon(index) {
+            const password = prompt("Enter admin password to cancel:");
+            if (password === ADMIN_PASSWORD) {
+                hackathons.splice(index, 1);
+                saveData();
+                displayHackathons();
+                alert("Hackathon cancelled successfully!");
+            } else {
+                alert("Incorrect password!");
+            }
+        }
+
+        // Handle form submission
+        document.getElementById('hackathonForm').addEventListener('submit', function(e) {
+            e.preventDefault();
+            const name = document.getElementById('name').value;
+            const teamLeader = document.getElementById('teamLeader').value;
+            const teamMembers = Array.from(document.querySelectorAll('input[name="teamMembers"]:checked')).map(input => input.value);
+            const regDate = document.getElementById('regDate').value;
+            const endDate = document.getElementById('endDate').value;
+
+            // Validate inputs
+            const today = new Date().toISOString().split('T')[0];
+            if (endDate < today) {
+                alert("End date cannot be in the past!");
+                return;
+            }
+            if (regDate > endDate) {
+                alert("Registration date cannot be after end date!");
+                return;
+            }
+            if (teamMembers.length === 0) {
+                alert("At least one team member must be selected!");
+                return;
+            }
+
+            // Update default team leader if not empty
+            if (teamLeader && !defaultTeamLeader) {
+                defaultTeamLeader = teamLeader;
+            }
+
+            // Add new hackathon
+            hackathons.push({ name, teamLeader, teamMembers, regDate, endDate });
+            saveData();
+            displayHackathons();
+            this.reset();
+            // Restore default team leader and team members after form reset
+            document.getElementById('teamLeader').value = defaultTeamLeader;
+            document.querySelectorAll('input[name="teamMembers"]').forEach(input => input.checked = true);
+        });
+
+        // Handle clear team leader button
+        document.getElementById('clearTeamLeader').addEventListener('click', function() {
+            defaultTeamLeader = '';
+            document.getElementById('teamLeader').value = '';
+            localStorage.setItem('defaultTeamLeader', '');
+            alert("Team leader cleared!");
+        });
+
+        // Check for expired hackathons every minute
+        setInterval(removeExpiredHackathons, 60000);
+
+        // Initial display and cleanup
+        removeExpiredHackathons();
+    </script>
+</body>
+</html>
